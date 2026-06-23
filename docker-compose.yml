@@ -1,0 +1,54 @@
+# ClickHouse only by default. `docker compose up` gets a reviewer green/red fast
+# without pulling multi-GB model weights. Ollama is opt-in via a profile:
+#   docker compose --profile ollama up
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    ports:
+      - "8123:8123"   # HTTP (clickhouse-connect)
+      - "9000:9000"   # native
+    environment:
+      CLICKHOUSE_DB: marketing
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # All-in-one: build, wait for ClickHouse, seed, run both suites. Opt-in via
+  #   docker compose --profile all up --build --abort-on-container-exit
+  # Reads provider keys from .env. REPORT.md is written back to the host.
+  tests:
+    build: .
+    profiles: ["all"]
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      # Reach a host-machine Ollama (PROVIDER=ollama). Inside the container,
+      # localhost is the container, so use the host gateway alias instead.
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # Linux needs this alias; Docker Desktop has it
+    volumes:
+      - ./:/app
+
+  # Local-model provider. Opt-in: `docker compose --profile ollama up`.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:

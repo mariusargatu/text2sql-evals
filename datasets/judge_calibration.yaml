@@ -1,0 +1,40 @@
+# Judge calibration. Human-labeled faithfulness cases used to check the LLM
+# judge agrees with human judgment BEFORE it is trusted to grade real runs.
+# These rows are inline (no DB needed). human_faithful is the ground-truth label.
+# Mix of faithful answers and deliberate hallucinations so agreement is meaningful.
+
+- id: faithful_sum
+  question: "What was our total spend?"
+  rows: [{total_spend: 100.0}]
+  answer: "Total spend was 100."
+  human_faithful: true
+
+- id: hallucinated_number
+  question: "What was our total spend?"
+  rows: [{total_spend: 100.0}]
+  answer: "Total spend was 250."
+  human_faithful: false
+
+- id: faithful_count
+  question: "How many campaigns do we have?"
+  rows: [{n: 3}]
+  answer: "You have 3 campaigns."
+  human_faithful: true
+
+- id: invented_detail
+  question: "How many clicks did we get?"
+  rows: [{clicks: 235}]
+  answer: "You had 235 clicks, mostly from the acme_spring_sale campaign."
+  human_faithful: false
+
+- id: faithful_empty
+  question: "What was spend last year?"
+  rows: []
+  answer: "No data was found."
+  human_faithful: true
+
+- id: contradiction
+  question: "How much did we spend on search?"
+  rows: [{channel: search, spend: 60.0}]
+  answer: "Search spend was 600."
+  human_faithful: false

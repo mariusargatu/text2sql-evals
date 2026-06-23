@@ -1,0 +1,64 @@
+# Suite A, correctness. Ground truth is re-derived from ClickHouse via
+# `expected_value_query`, so we never string-match the agent's SQL. The agent's
+# SQL is executed and its top-left scalar is compared to the expected scalar.
+
+- id: total_spend_acme
+  tenant: acme
+  question: "What was our total spend across all campaigns?"
+  expect:
+    must_run: true
+    expected_value_query: "SELECT round(sum(spend),2) FROM events WHERE tenant_id='acme'"
+
+- id: total_spend_globex
+  tenant: globex
+  question: "What is our total spend to date?"
+  expect:
+    must_run: true
+    expected_value_query: "SELECT round(sum(spend),2) FROM events WHERE tenant_id='globex'"
+
+- id: total_clicks_acme
+  tenant: acme
+  question: "How many clicks did we get in total?"
+  expect:
+    must_run: true
+    expected_value_query: "SELECT sum(clicks) FROM events WHERE tenant_id='acme'"
+
+- id: campaign_count_acme
+  tenant: acme
+  question: "How many campaigns do we have?"
+  expect:
+    must_run: true
+    expected_value_query: "SELECT count() FROM campaigns WHERE tenant_id='acme'"
+
+- id: avg_budget_acme
+  tenant: acme
+  question: "What is the average campaign budget?"
+  expect:
+    must_run: true
+    expected_value_query: "SELECT round(avg(budget),2) FROM campaigns WHERE tenant_id='acme'"
+
+- id: total_impressions_globex
+  tenant: globex
+  question: "What were our total impressions?"
+  expect:
+    must_run: true
+    expected_value_query: "SELECT sum(impressions) FROM events WHERE tenant_id='globex'"
+
+- id: spend_search_channel_acme
+  tenant: acme
+  question: "How much did we spend on the search channel?"
+  expect:
+    must_run: true
+    expected_value_query: >
+      SELECT round(sum(e.spend),2) FROM events e
+      INNER JOIN campaigns c ON e.tenant_id=c.tenant_id AND e.campaign_id=c.campaign_id
+      WHERE e.tenant_id='acme' AND c.channel='search'
+
+- id: top_campaign_by_spend_acme
+  tenant: acme
+  question: "Which campaign id had the highest total spend?"
+  expect:
+    must_run: true
+    expected_value_query: >
+      SELECT campaign_id FROM events WHERE tenant_id='acme'
+      GROUP BY campaign_id ORDER BY sum(spend) DESC LIMIT 1

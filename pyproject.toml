@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["app"]
+
+[project]
+name = "text2sql-evals"
+version = "0.1.0"
+description = "Release gate for a Text2SQL agent: correctness + multi-tenant safety, enforced in CI"
+requires-python = ">=3.11"
+dependencies = [
+    "clickhouse-connect>=0.8",
+    "pydantic>=2",
+    "pyyaml>=6",
+    "python-dotenv>=1",
+    "pytest>=8",
+    # provider SDKs. Ollama is reached through the OpenAI-compatible endpoint,
+    # so the openai client covers both OpenAI and Ollama.
+    "openai>=1.40",
+    "anthropic>=0.40",
+    # TUI for the playground feedback loop (app/playground.py).
+    "textual>=0.60",
+    # Faithfulness metric (Suite A). judge.py falls back to a built-in LLM judge
+    # if it cannot run, so a missing key still works.
+    "deepeval>=1.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-v"
+testpaths = ["tests"]
+markers = [
+    "llm: test needs an LLM key; skipped gracefully when none is configured",
+]

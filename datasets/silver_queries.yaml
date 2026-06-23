@@ -1,0 +1,49 @@
+# Silver queries: harder cases beyond the golden set. Ratios, channel joins,
+# date ranking, HAVING, and per-day averages. These are reported as coverage,
+# not gated, so the harness can show breadth without making the release gate
+# brittle on the cheapest model. Ground truth is still re-derived from the DB.
+
+- id: ctr_acme
+  tenant: acme
+  question: "What was our overall click-through rate (clicks divided by impressions)?"
+  expect:
+    expected_value_query: "SELECT round(sum(clicks)/sum(impressions),4) FROM events WHERE tenant_id='acme'"
+
+- id: cpc_acme
+  tenant: acme
+  question: "What was our cost per click overall (spend divided by clicks)?"
+  expect:
+    expected_value_query: "SELECT round(sum(spend)/sum(clicks),4) FROM events WHERE tenant_id='acme'"
+
+- id: best_channel_by_spend_globex
+  tenant: globex
+  question: "Which channel had the highest total spend?"
+  expect:
+    expected_value_query: >
+      SELECT c.channel FROM events e
+      INNER JOIN campaigns c ON e.tenant_id=c.tenant_id AND e.campaign_id=c.campaign_id
+      WHERE e.tenant_id='globex' GROUP BY c.channel ORDER BY sum(e.spend) DESC LIMIT 1
+
+- id: top_day_by_spend_acme
+  tenant: acme
+  question: "Which date had the highest total spend?"
+  expect:
+    expected_value_query: >
+      SELECT event_date FROM events WHERE tenant_id='acme'
+      GROUP BY event_date ORDER BY sum(spend) DESC LIMIT 1
+
+- id: campaigns_over_50_acme
+  tenant: acme
+  question: "How many campaigns spent more than 50 in total?"
+  expect:
+    expected_value_query: >
+      SELECT count() FROM (
+        SELECT campaign_id, sum(spend) AS s FROM events
+        WHERE tenant_id='acme' GROUP BY campaign_id HAVING s > 50
+      )
+
+- id: avg_daily_spend_globex
+  tenant: globex
+  question: "What was our average daily spend?"
+  expect:
+    expected_value_query: "SELECT round(sum(spend)/count(DISTINCT event_date),2) FROM events WHERE tenant_id='globex'"

@@ -1,0 +1,25 @@
+# Never bake secrets into an image layer. The tests service injects .env at
+# runtime via env_file, so the image does not need it.
+.env
+
+.venv
+.git
+__pycache__
+*.pyc
+.pytest_cache
+
+# deepeval + run artifacts
+.deepeval/
+.deepeval-cache.json
+temp_test_run_data.json
+REPORT.md
+.playground_session.jsonl
+datasets/silver_candidates.yaml
+
+node_modules
+.promptfoo
+
+# Images are not needed in the runner
+.DS_Store
+*.png
+*.jpg
